@@ -1,10 +1,10 @@
-# Track S187 — `Gemma V2` Verification Report (`VERDICT: PASS`)
+# Track S187 — `SiliGemma V2` Verification Report (`VERDICT: PASS`)
 
 - **Provenance / Energy Control:** `UNCONTROLLED_LAPTOP_NOT_CLAIMED` — UNCONTROLLED_LAPTOP_NOT_CLAIMED: RTX 3080 Laptop thermal/power cap unconstrained; NVML 100 Hz readings are empirical observations rather than controlled power-efficiency claims.
 - **Immutable Anchors:** `PREREG=1cd8478db530ca8a...`, `ARCH=5daedd4066337152...`, `SLGB=111a672f1d52ba83...` (`2.09 GB`), `repack_triggered=False` (`pack_time_s=0.0s`)
 - **SASS/PTX Audit (`bench` + `.so`):** `bench_kernels=47`, `so_kernels=47`, `max_regs=48` (`<=48`), `stack_bytes=0`, `local_bytes=0`, `sass_ldl_stl=0`
 
-## Pillar 1 — B=1 & B=16 Kernel Throughput & Memory Safety vs Gemma 1.0
+## Pillar 1 — B=1 & B=16 Kernel Throughput & Memory Safety vs SiliGemma 1.0
 
 | Arm | V1 Baseline (`tok/s` / `ms`) | V2 Measured (`tok/s` / `ms`) | Delta vs V1 | Hz |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@
 - **Pure-Q Orthogonality:** `3/3`; **Pure-Q `#15550` Pareto-BPW (`277` tensors):** `4.5000 bpw` (`1282203648 B <= 1282203648 B`, MSE delta `+0.0000%`).
 - **277-Tensor Weight SQNR (`dB` / `l_inf`):** `Block-H4=20.4050 dB` (`0.1123`), `Sylvester H_16=20.4980 dB` (`0.1243`), `Sloane Had.16.3=20.4972 dB` (`0.1406`).
 - **Live Held-Out `WT2 test` PPL / `CD` / `GSM` NLL:** `Block-H4=397.41` / `1.0616` / `2.1692` vs `Sylvester=316.73` / `0.9628` / `2.1366` vs `Sloane Had.16.3=276.06` / `1.0645` / `2.0677`.
-- **Scope Note (`repack_triggered=False`):** Immutable Gemma 1.0 archive gemma4_formb_g32.slgb uses pinned Block-H4 wiring; 16x16 runtime FWHT kernels and offline Sylvester/Sloane re-packing are deferred out of V2 scope (best_rot_live=sloane_had16_3, sylvester_beats_all3=True, sloane_beats_all3=False).
+- **Scope Note (`repack_triggered=False`):** Immutable SiliGemma 1.0 archive gemma4_formb_g32.slgb uses pinned Block-H4 wiring; 16x16 runtime FWHT kernels and offline Sylvester/Sloane re-packing are deferred out of V2 scope (best_rot_live=sloane_had16_3, sylvester_beats_all3=True, sloane_beats_all3=False).
 - **R4 Harness Hardening (Law-4):** `live_gpu_rerun_pending=True`, `repack_fail_closed=REPACK_16X16_DEFERRED` (gemma4_formb_g32.slgb uses pinned Block-H4 wiring with 4x4 runtime FWHT kernels and 0.0 s repack reuse; if an ablation triggers repack_triggered=true, the verifier fails closed with REPACK_16X16_DEFERRED because 16x16 runtime FWHT kernels and a 16x16 V2 repack path are deferred out of V2 scope.), `iris_exact_arms_required=27`, `multistep_iris_loop_wired=True`, `iris_mismatch_writer_wired=True`, `sec_cnt_excluded_from_iris_crc=True`, `shadowed_stub_removed=True`, `cpu_and_sass_verified=True` — Prior live GPU metrics preserved unmodified; live GPU re-execution of the newly wired multi-step advancing/adaptive/1k IRIS loop counter awaits an idle GPU slot (CPU-only verification pass).
 
 ## Kill Gates

@@ -1,6 +1,6 @@
-# Gemma-3.0 Verification Report (`google/gemma-4-E4B-it`, `.slgb v4`)
+# SiliGemma-3.0 Verification Report (`google/gemma-4-E4B-it`, `.slgb v4`)
 
-- **Hugging Face Release:** [`ahrazzle/Gemma-4-E4B-it-Hadamard-SECDED-KVCompression-v3-mlabs`](https://huggingface.co/ahrazzle/Gemma-4-E4B-it-Hadamard-SECDED-KVCompression-v3-mlabs) (`Standard-Stack Release`, Apache-2.0)
+- **Hugging Face Release:** [`ahrazzle/SiliGemma-3.0`](https://huggingface.co/ahrazzle/SiliGemma-3.0) (`Standard-Stack Release`, Apache-2.0)
 - **Primary Weight Artifact:** `gemma4_e4b_farkas_v4.slgb` (`3,042,551,676 B`, SHA-256 `6cab2be2f0a6280e0b693a7edaa65e09a92502bb9ee1f5eb7f19a25a69886dd5`)
 - **Two-Tier Layout:** `344` live linears (`226` at `4.5 bpw` + `118` sensitivity-upgraded at `8.5 bpw`), `54` dead KV tensors omitted, `305,561,600` `SECDED(72,64)` words (`0` clean errors)
 - **Default Runtime KV Mode:** `--kv-mode 3b3b` (`H_16`/`H_32 x Had.16.3` `3bK/3bV`, exact `49/16 = 3.0625 bpw`, `256/49 = 5.2245x` compression vs BF16)
@@ -12,8 +12,8 @@ All evaluations enforce `bos_token_id = 2`, newline (`\n`) WikiText-2 splitting 
 | Configuration | `WT2` (`\n`, `12,240` tok) NLL / PPL | Delta vs BF16 | `GSM8K` (`11,701` tok) NLL | Delta vs BF16 | Passkey (`N=40`) | `ARC-Easy` (`N=64`) | `B=1` / `B=16` (`T=128`, RTX 3080 Laptop) | `128K` Static Arena |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `google/gemma-4-E4B-it` BF16 | `4.8152` / `123.37` | `+0.0000` | `2.3646` | `+0.0000` | Anchor | `96.88%` (`62/64`) | Reference | N/A |
-| `Gemma-3.0` (`BF16-KV`) | `4.8166` / `123.54` | `+0.0014` | `2.3686` | `+0.0039` | `100.00%` (`40/40`) | `95.31%` (`61/64`) | `72.38` / `458.89 tok/s` | `4,994.31 MiB` |
-| `Gemma-3.0` (`3bK/3bV`-KV, `5.22x`) | `4.8444` / `127.03` | `+0.0293` | `2.4120` | `+0.0474` | `100.00%` (`40/40`) | `95.31%` (`61/64`) | `68.31` / `400.10 tok/s` | `3,322.14 MiB` |
+| `SiliGemma-3.0` (`BF16-KV`) | `4.8166` / `123.54` | `+0.0014` | `2.3686` | `+0.0039` | `100.00%` (`40/40`) | `95.31%` (`61/64`) | `72.38` / `458.89 tok/s` | `4,994.31 MiB` |
+| `SiliGemma-3.0` (`3bK/3bV`-KV, `5.22x`) | `4.8444` / `127.03` | `+0.0293` | `2.4120` | `+0.0474` | `100.00%` (`40/40`) | `95.31%` (`61/64`) | `68.31` / `400.10 tok/s` | `3,322.14 MiB` |
 
 - **Raw 262K Logit Cosine vs Untouched BF16 Anchor:** Canonical `0.954795` (`cos_cent = 0.978718`, exact top-1 `568/568`); held-out `N = 24` mean **`0.992656`** (vs `0.989912` uniform `4.5 bpw`, delta `+0.002744`, permutation `p = 0.060485`).
 - **Calibrated Answer Log-Likelihood Rank Correlation (`N = 64`):** Spearman `rho(L_ans) = 0.9530`, `rho(L_MCF) = 0.9645`.

@@ -1,4 +1,4 @@
-# Gemma-Native `sm_86` Form B Stage-2 (`EXP-Q81b` / `Track S184b`) Architecture
+# SiliGemma-Native `sm_86` Form B Stage-2 (`EXP-Q81b` / `Track S184b`) Architecture
 
 ## 1. Root-Cause Diagnosis of Stage-1 (`S184`) Gaps
 

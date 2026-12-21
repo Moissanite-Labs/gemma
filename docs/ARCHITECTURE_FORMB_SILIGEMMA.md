@@ -1,4 +1,4 @@
-# Track S184 (`EXP-Q81`): End-to-End Bare-Metal `Gemma-4` Form B Architecture (`Gemma-Native sm_86`)
+# Track S184 (`EXP-Q81`): End-to-End Bare-Metal `Gemma-4` Form B Architecture (`SiliGemma-Native sm_86`)
 
 - **Track / Queue / Preregistration:** `TRACK-S184` / `EXP-Q81` / [`PREREG_W22_GEMMA4_FORMB.json`]($HOME/Projects/expedition/track-s184-gemma4-formb-native/PREREG_W22_GEMMA4_FORMB.json)
 - **Target Model Snapshot:** `google/gemma-4-E2B-it` (HF snapshot `4adf15748de9e1a0097b6274cee9c15836c41c37`, `config.json` SHA-256 `1b28f3d2c3100f6c594754b81107428bd7b822a7f48272ca681dae9d2ec38330`)
@@ -25,7 +25,7 @@
 
 ## 2. Exact `Gemma-4-E2B-it` Topology & Wire-Format Surgery (Zero Anchors)
 
-Form B compiles `google/gemma-4-E2B-it` directly into a flat `.slgb` (`Gemma` Bare-Metal) memory image, eliminating all Python/PyTorch objects, all `siliquant-hf-v1` CSR indirection (`qquot + qham11 + qov_*`, which consumed `1,203,561,445 B = 1,147.80 MiB` in Form A `S182b2`), and all structurally dead checkpoint weights.
+Form B compiles `google/gemma-4-E2B-it` directly into a flat `.slgb` (`SiliGemma` Bare-Metal) memory image, eliminating all Python/PyTorch objects, all `siliquant-hf-v1` CSR indirection (`qquot + qham11 + qov_*`, which consumed `1,203,561,445 B = 1,147.80 MiB` in Form A `S182b2`), and all structurally dead checkpoint weights.
 
 ### 2.1 Verified Parameter, Linear, and Pruned-Dead-Tensor Inventory
 
@@ -61,7 +61,7 @@ Derived directly from `text_config` (`config.json`, `H=1536`, `L=35`, `num_kv_sh
 
 ## 3. Zero-Alloc Static CUDA Graph Arena, Async PLE DMA, & `zed` KV Ring Buffer
 
-`Gemma` pre-allocates **one contiguous `cudaMalloc` device arena** (`cuda_free_vram_delta_bytes == 0` during warmup/decode/looping, matching `S180c` `KG-H2`'s `0 B` delta), executing the entire token step inside a single captured **CUDA Graph** (or `K in {1,2,3}` pre-captured static graph variants).
+`SiliGemma` pre-allocates **one contiguous `cudaMalloc` device arena** (`cuda_free_vram_delta_bytes == 0` during warmup/decode/looping, matching `S180c` `KG-H2`'s `0 B` delta), executing the entire token step inside a single captured **CUDA Graph** (or `K in {1,2,3}` pre-captured static graph variants).
 
 ### 3.1 `SiliGemmaArenaLayout` Static Byte Budget (`~2.75 GiB` Envelope)
 
@@ -109,7 +109,7 @@ Every kernel compiles under `nvcc -O3 -std=c++20 -arch=sm_86 --ptxas-options=-v 
 | `siligemma_precompute_woodbury_inv8_sm86` | `S180c` (`35` reg, `512 B`) | `<= 36` | `512 B` | `0 B` | Computes $M^{-1}_{8\times 8}$ once/update into **`__constant__ float c_wb_inv_256b[64]` (`256 B`)** |
 | `siligemma_sandwich_norm_u4_q8_sm86` | `S180c` `preq8_multi_u4` (`47` reg) + `resid_rmsnorm` (`44` reg) | **`<= 48`** | `512 B` | `0 B` | Fused `RMSNorm + layer_scalar + h4_rot_f4` + symmetric Q8 quantization + `u[4]` Cayley precompute |
 | `siligemma_a16_h4_dp4a_gemv_sm86` | `S180c` `hoisted_u4_dp4a` (`44` reg) / `preq8_u4_dp4a` (`48` reg) | **`<= 48`** | `1,152 B` | `0 B` | Coalesced `uint64_t` SoA fetch, `a16_secded_lop3_popc_syndrome`, `dp4a.s32.s32`, `tree_reduce_128_sm86` |
-| `siligemma_fused_sandwich_h4_dp4a_gemv_sm86` | `Gemma` Single-Pass Norm-to-GEMV (`4`-warp CTA, `128` thd) | **`<= 48`** | `1,664 B` | `0 B` | Inline `Sandwich-RMSNorm -> H_4 (h4_rot_f4) -> Q8 -> A_16 dp4a -> tree_reduce_128_sm86` |
+| `siligemma_fused_sandwich_h4_dp4a_gemv_sm86` | `SiliGemma` Single-Pass Norm-to-GEMV (`4`-warp CTA, `128` thd) | **`<= 48`** | `1,664 B` | `0 B` | Inline `Sandwich-RMSNorm -> H_4 (h4_rot_f4) -> Q8 -> A_16 dp4a -> tree_reduce_128_sm86` |
 | `siligemma_cayley_woodbury_r4_hoisted_sm86` | `S180c` (`56` reg, `160 B`, **`-19.57%`/`+3.44%`** vs Euclidean) | `<= 56` | `160 B` | `0 B` | Norm-preserving $S^3$/Cayley $r=4$ steering via `c_wb_inv_256b` (`2.368 us` `B=16`/`D=512`, `5.296 us` `G`/`D=1536`) |
 | `siligemma_fused_geglu_ple_sandwich_sm86` | `S180c` `gate_up_swiglu` (`59` reg) adapted to Gemma-4 `GeGLU` | `<= 59` | `1,152 B` | `0 B` | `gelu_pytorch_tanh` + `post_feedforward_layernorm` + PLE residual + `layer_scalar` $c_\ell$ |
 | `siligemma_iris_canary_finalize_sm86` | `S180` `razor_canary_emit_sys` + `P224a` IRIS | `<= 24` | `64 B` | `0 B` | Folds per-layer `Q` CRC32C/0x9E3779B9 digest into `HoloSphereRazorCanary64` + atomic release |
@@ -124,7 +124,7 @@ Every inner-product reduction in `siligemma_*` replaces non-associative warp/CTA
 
 ### 4.3 `P224a` `IRIS` Runtime+Scan CRC + `[16,11,4]` `1-LOP3+5-POPC` `SECDED` `SafeHalt`
 
-`Gemma` binds physical bit-error protection (`[16,11,4]` Hamming) with `P224a`'s stateful runtime+scan defense inside the unmodified **`64 B` `HoloSphereRazorCanary64`** ABI (`silinative_a16_lora4_sm86.cu:56-68`):
+`SiliGemma` binds physical bit-error protection (`[16,11,4]` Hamming) with `P224a`'s stateful runtime+scan defense inside the unmodified **`64 B` `HoloSphereRazorCanary64`** ABI (`silinative_a16_lora4_sm86.cu:56-68`):
 1. **Inline `[16,11,4]` SECDED Decode:** Every `uint64_t` weight word in the `dp4a` GEMV passes through `a16_secded_lop3_popc_syndrome(w64)` (`lop3.b32 ..., 0x28` + `5x __popc()`). Single-bit SEC triggers atomic increment on `sec_count_u32`; double-bit DED triggers `ded_count_u32`, forces **`WatchdogAction::SAFE_HALT_DED_ROLLBACK`**, and halts the token graph before output commit (`0` stale logits emitted).
 2. **`IRIS` Stateful Runtime+Scan Accumulator:** Per `P224a` `SN-T2/SN-O2`, static single-word parity alone cannot detect semantic/state-level Trojan perturbations spanning groups. During each layer `l = 0..34` and loop pass `p`, each CTA XOR-folds quantized activation tile digests (`0x9E3779B9u` golden-ratio Weyl mix) into `last_syndrome_u32` (high 16 bits = rolling layer IRIS CRC, low 16 bits = SECDED syndrome) alongside boot contract `epoch_u32` (`boot_contract_median_ms = 0.5110 ms` verified in `S180c`), failing closed (`SAFE_HALT_DED_ROLLBACK`) if runtime CRC mismatches the deterministic golden trace on probe/verification passes (`EXP-P224a`).
 
@@ -182,7 +182,7 @@ Computed from verified `config.json` tensor dimensions and `S183` measured STREA
 ## 7. Falsifiable Kill Gates (`KG-GFB1..KG-GFB4`) & Honest Scope Limits (`Law 5`)
 
 1. **`KG-GFB1` (Zero-Anchor Wire Parity, `bos=2` Gate, & Static `0 B`-Alloc Arena):**
-   - `Gemma` binary `.slgb` (`g=32` `4.5 bpw`, `276` live linears = `1,006.80 MiB`, `0` dead `k/v/k_norm`, `bos=2` header lock) executes `K=1` `35L` decode with **`0` Python/PyTorch/`cuBLAS` dependencies**, `cuda_free_vram_delta_bytes == 0`, `host_heap_delta_bytes == 0`, async `17,920 B/tok` PLE DMA stall `<= 2%` of step latency, `0 B` extra KV allocation across `[13..34]`, peak VRAM `<= 3.0 GiB` (up to `128K` ctx), and max abs logit drift `<= 1e-3` (with `BF16` `lm_head` & `fp32` norms) vs `G0_Base_A16` Form A parity traces (`FAIL` $\implies$ `KILL_FALSIFIED`).
+   - `SiliGemma` binary `.slgb` (`g=32` `4.5 bpw`, `276` live linears = `1,006.80 MiB`, `0` dead `k/v/k_norm`, `bos=2` header lock) executes `K=1` `35L` decode with **`0` Python/PyTorch/`cuBLAS` dependencies**, `cuda_free_vram_delta_bytes == 0`, `host_heap_delta_bytes == 0`, async `17,920 B/tok` PLE DMA stall `<= 2%` of step latency, `0 B` extra KV allocation across `[13..34]`, peak VRAM `<= 3.0 GiB` (up to `128K` ctx), and max abs logit drift `<= 1e-3` (with `BF16` `lm_head` & `fp32` norms) vs `G0_Base_A16` Form A parity traces (`FAIL` $\implies$ `KILL_FALSIFIED`).
 2. **`KG-GFB2` (`0 B`-Spill `sm_86` Kernel Hygiene, `0`-ULP Tree, `IRIS`+SECDED, & Hoist Overhead):**
    - All compiled `sm_86` kernels pass `nvcc --ptxas-options=-v --Werror all-warnings` with **`0 B` stack / `0 B` spill loads / `0 B` spill stores / `0` `LDL`/`STL`**, bulk `Sandwich-RMSNorm + H4 + dp4a` GEMV uses **`<= 48` registers**, `tree_reduce_128_sm86` delivers **`0` ULP drift** across CTA/batch configs, `a16_secded_lop3_popc_syndrome` + `IRIS` `HoloSphereRazorCanary64` yields `0` clean syndromes and `100%` `SafeHalt` kill on injected bit-flip / multi-layer Trojan mutants, and hoisted `c_wb_inv_256b` `8x8` Woodbury overhead stays `<= +25%` (`target -19.57%..+3.44%`) (`FAIL` $\implies$ `KILL_FALSIFIED`).
 3. **`KG-GFB3` (Roofline Decode Floor & `L10..L14` `20x` Norm-Clamped Hub Steering):**
@@ -190,4 +190,4 @@ Computed from verified `config.json` tensor dimensions and `S183` measured STREA
 4. **`KG-GFB4` (`U-4` `L25..L33` `0 B`-KV Loop Contraction & Non-Circular Reasoning Lift):**
    - Adaptive $K \in \{1,2,3\}$ looping of `L25..L33` (`44L/53L`) with `2,695,680` (`5.14 MiB`) `r=16` `BF16` `tanh` gates allocates **`0 B` extra KV cache**, satisfies `RiccatiDecoupling` / `S96` $\hat{\rho}(M_{\mathrm{loop}}) < 0.6180$ and `S164` $s_p < 1.5$ across all passes, holds `K=2` `WT2` drift `<= +0.05` nats vs `K=1`, and achieves `>= +0.015` nats Countdown/OOD improvement over `K=1` on disjoint splits (`FAIL` $\implies$ `KILL_FALSIFIED`).
 5. **Honest Scope Limits (`Law 5`):**
-   - `Gemma` `T_{Inkling2 -> Gemma4}` `L25..L33` looping strictly increases iterative refinement depth at `+0 B` bulk weights and `+0 B` KV cache; it does **not** supply `26.39B` `128`-expert parametric recall, cannot modify frozen `shared_KV_{13,14}` key/value tensors inside `[15..34]`, and Stage-1 `sm_86` kernel timings reported here are extrapolated roofline & `S180c` kernel measurements until a post-lock GPU build executes `KG-GFB1..4` live.
+   - `SiliGemma` `T_{Inkling2 -> Gemma4}` `L25..L33` looping strictly increases iterative refinement depth at `+0 B` bulk weights and `+0 B` KV cache; it does **not** supply `26.39B` `128`-expert parametric recall, cannot modify frozen `shared_KV_{13,14}` key/value tensors inside `[15..34]`, and Stage-1 `sm_86` kernel timings reported here are extrapolated roofline & `S180c` kernel measurements until a post-lock GPU build executes `KG-GFB1..4` live.
