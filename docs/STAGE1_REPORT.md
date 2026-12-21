@@ -1,4 +1,4 @@
-# Track S184 (`EXP-Q81`) Stage-1 Report: SiliGemma-Native `sm_86` Form B Live RTX 3080 Verification
+# Track S184 (`EXP-Q81`) Stage-1 Report: Gemma-Native `sm_86` Form B Live RTX 3080 Verification
 
 - **Overall Stage-1 Verdict**: `KILL_FALSIFIED`
 - **Target Hardware / Energy**: `NVIDIA GeForce RTX 3080 Laptop GPU (8192 MiB, sm_86)`, `UNCONTROLLED_LAPTOP_NOT_CLAIMED`
